@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Редактирование поста</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+      body {
+        background: linear-gradient(135deg, #FEF3C7 0%, #FFFBEB 100%);
+      }
+    </style>
+  </head>
+  <body class="min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-2xl">
+      <!-- Кнопка назад -->
+      <div class="mb-6">
+        <a href="index.html" class="inline-flex items-center gap-2 text-amber-600 hover:text-amber-800 transition-colors duration-300">
+          ← Назад к постам
+        </a>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-amber-200">
+        <div class="bg-yellow-400 px-6 py-4">
+          <h1 class="text-2xl font-bold text-white flex items-center gap-2">
+            Редактирование поста
+          </h1>
+        </div>
+
+        <form id="editPostForm" class="p-6 space-y-6">
+          <input type="hidden" id="postId" />
+
+          <div>
+            <label for="postTitle" class="block text-amber-700 font-medium mb-2 flex items-center gap-2">
+              Заголовок
+            </label>
+            <input
+              type="text"
+              id="postTitle"
+              required
+              placeholder="Введите заголовок..."
+              class="w-full px-4 py-2 border-2 border-amber-200 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all duration-300"
+            />
+          </div>
+
+          <div>
+            <label for="postContent" class="block text-amber-700 font-medium mb-2 flex items-center gap-2">
+              Содержание
+            </label>
+            <textarea
+              id="postContent"
+              rows="8"
+              required
+              placeholder="Введите текст поста..."
+              class="w-full px-4 py-2 border-2 border-amber-200 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all duration-300 resize-none"
+            ></textarea>
+          </div>
+
+          <div class="flex gap-3 pt-4">
+            <button
+              type="submit"
+              class="flex-1 bg-yellow-400 text-white font-semibold py-2.5 px-4 rounded-lg transition-all duration-300 transform hover:scale-[1.02] shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+            >
+              Сохранить изменения
+            </button>
+            <a
+              href="index.html"
+              class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2.5 px-4 rounded-lg transition-all duration-300 text-center flex items-center justify-center gap-2"
+            >
+              Назад
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      const apiUrl = "api.php";
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const postId = urlParams.get("id");
+
+      document.getElementById("postId").value = postId;
+
+      fetch(`${apiUrl}?id=${postId}`)
+        .then((res) => res.json())
+        .then((data) => {
+          document.getElementById("postTitle").value = data.title;
+          document.getElementById("postContent").value = data.content;
+        })
+        .catch((error) => {
+          console.error("Ошибка загрузки поста:", error);
+          alert("Не удалось загрузить пост. Возможно, он был удален.");
+          window.location.href = "index.html";
+        });
+
+      document.getElementById("editPostForm").onsubmit = function (e) {
+        e.preventDefault();
+
+        const updatedTitle = document.getElementById("postTitle").value;
+        const updatedContent = document.getElementById("postContent").value;
+
+        if (!updatedTitle || !updatedContent) {
+          alert("Пожалуйста, заполните все поля!");
+          return;
+        }
+
+        fetch(`${apiUrl}?id=${postId}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ 
+            title: updatedTitle, 
+            content: updatedContent 
+          }),
+        })
+          .then((res) => {
+            if (!res.ok) {
+              throw new Error("Ошибка при сохранении");
+            }
+            return res.json();
+          })
+          .then(() => {
+            window.location.href = "index.html";
+          })
+          .catch((error) => {
+            console.error("Ошибка:", error);
+            alert("Не удалось сохранить изменения");
+          });
+      };
+    </script>
+  </body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Управление постами</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        background: linear-gradient(135deg, #FEF3C7 0%, #FFFBEB 100%);
+      }
+    </style>
+  </head>
+  <body class="min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-2xl">
+
+      <div class="bg-white rounded-xl shadow-lg p-6 mb-8 border border-amber-200">
+        <h2 class="text-xl font-semibold text-amber-800 mb-4">Создать пост</h2>
+        <div class="space-y-4">
+          <div>
+            <label for="postTitle" class="block text-amber-700 font-medium mb-1">Заголовок</label>
+            <input
+              type="text"
+              id="postTitle"
+              placeholder="Введите заголовок..."
+              class="w-full px-4 py-2 border-2 border-amber-200 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all duration-300"
+            />
+          </div>
+          <div>
+            <label for="postContent" class="block text-amber-700 font-medium mb-1">Содержание</label>
+            <textarea
+              id="postContent"
+              rows="4"
+              placeholder="Введите текст поста..."
+              class="w-full px-4 py-2 border-2 border-amber-200 rounded-lg focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all duration-300 resize-none"
+            ></textarea>
+          </div>
+          <button
+            onclick="addPost()"
+            class="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 transform hover:scale-[1.02] shadow-md hover:shadow-lg"
+          >
+            Опубликовать
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-xl font-semibold text-amber-800 mb-4">Все посты</h2>
+        <div id="postsList" class="space-y-4"></div>
+      </div>
+    </div>
+
+    <script>
+      const API_URL = "api.php";
+      
+      function loadPosts() {
+        fetch(API_URL)
+          .then((res) => res.json())
+          .then((data) => {
+            const postsList = document.getElementById("postsList");
+            postsList.innerHTML = "";
+            
+            if (Object.keys(data).length === 0) {
+              postsList.innerHTML = `
+                <div class="bg-amber-50 rounded-lg p-8 text-center border-2 border-amber-200 border-dashed">
+                  <p class="text-amber-500 text-lg">Пока нет постов</p>
+                </div>
+              `;
+              return;
+            }
+            
+            for (const id in data) {
+              const postItem = data[id];
+              
+              const card = document.createElement("div");
+              card.className = "bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 border border-amber-200 hover:border-amber-400 overflow-hidden";
+              postsList.appendChild(card);
+              
+              const contentDiv = document.createElement("div");
+              contentDiv.className = "p-5";
+              card.appendChild(contentDiv);
+              
+              const title = document.createElement("h3");
+              title.className = "text-xl font-bold text-amber-800 mb-2";
+              title.textContent = postItem.title;
+              contentDiv.appendChild(title);
+              
+              const content = document.createElement("p");
+              content.className = "text-gray-700 mb-3 leading-relaxed";
+              content.textContent = postItem.content;
+              contentDiv.appendChild(content);
+              
+              const metaDiv = document.createElement("div");
+              metaDiv.className = "flex justify-between items-center pt-3 border-t-2 border-amber-100";
+              contentDiv.appendChild(metaDiv);
+              
+              const createdAt = document.createElement("time");
+              createdAt.className = "text-sm text-amber-500";
+              createdAt.textContent = "" + postItem.created_at;
+              metaDiv.appendChild(createdAt);
+              
+              const deleteBtn = document.createElement("button");
+              deleteBtn.className = "bg-red-500 hover:bg-red-600 text-white px-4 py-1.5 rounded-lg text-sm transition-all duration-300 flex items-center gap-1 shadow-sm hover:shadow";
+              deleteBtn.innerHTML = "Удалить";
+              deleteBtn.onclick = () => deletePost(postItem.id);
+              metaDiv.appendChild(deleteBtn);
+            }
+          });
+      }
+
+      function addPost() {
+        const postContent = document.getElementById("postContent").value;
+        const postTitle = document.getElementById("postTitle").value;
+        if (!postContent || !postTitle) {
+          alert("Пожалуйста, заполните и заголовок, и содержание!");
+          return;
+        }
+        fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: postTitle, content: postContent }),
+        }).then(() => {
+          document.getElementById("postContent").value = "";
+          document.getElementById("postTitle").value = "";
+          loadPosts();
+        });
+      }
+
+      function deletePost(id) {
+        if (confirm("Вы уверены, что хотите удалить этот пост?")) {
+          fetch(API_URL + `?id=${id}`, {
+            method: "DELETE",
+          }).then(() => {
+            loadPosts();
+          });
+        }
+      }
+
+      loadPosts();
+    </script>
+  </body>
+</html>
